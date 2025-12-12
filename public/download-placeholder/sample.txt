@@ -1,0 +1,2 @@
+This is a dummy file for testing digital product downloads.
+If you are seeing this, the download flow is working correctly!

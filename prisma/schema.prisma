@@ -1,0 +1,111 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  SELLER
+  ADMIN
+}
+
+enum ItemStatus {
+  DRAFT
+  PUBLISHED
+  SOLD
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      UserRole @default(USER)
+  bio       String?
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  items              Item[]
+  purchasedItems     Transaction[] @relation("Buyer")
+  soldItems          Transaction[] @relation("Seller")
+  logs               Log[]
+}
+
+model Item {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  price       Float
+  category    String
+  status      ItemStatus @default(DRAFT)
+  images      String[]   // Array of image URLs
+  fileUrl     String?    // URL/Path to the digital product file
+  fileName    String?    // Original name of the uploaded file
+  fileSize    Int?       // Size of the file in bytes
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([category])
+}
+
+model Transaction {
+  id              String            @id @default(cuid())
+  amount          Float
+  platformFee     Float
+  sellerAmount    Float
+  status          TransactionStatus @default(PENDING)
+  stripePaymentId String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // Relations
+  buyerId  String
+  buyer    User   @relation("Buyer", fields: [buyerId], references: [id])
+  sellerId String
+  seller   User   @relation("Seller", fields: [sellerId], references: [id])
+  itemId   String
+  item     Item   @relation(fields: [itemId], references: [id])
+
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([itemId])
+  @@index([status])
+}
+
+model Log {
+  id        String   @id @default(cuid())
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
